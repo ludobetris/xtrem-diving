@@ -108,14 +108,15 @@ const $=i=>document.getElementById(i);
 for(const k in T)for(const t of T[k]){const e=document.createElement(k==='marche'||k==='eng'?'li':'p');e.textContent=t;$(k).append(e)}
 $('marche').children[2].insertAdjacentHTML('beforeend','<img src="accueil2.jpg" width="720" height="408" alt="Écran d\'accueil, bouton Se connecter entouré en rouge">');
 $('marche').children[3].insertAdjacentHTML('beforeend','<img src="gonflage2.jpg" width="720" height="408" alt="Écran Gonflage, bouton Démarrer et échelle de pression entourés en rouge">');
-function pad(id){const c=$(id),x=c.getContext('2d');let on=false,n=0,w=0;
- function size(){const r=c.getBoundingClientRect();if(!r.width||r.width===w)return;w=r.width;c.width=r.width*2;c.height=r.height*2;x.scale(2,2);x.lineWidth=2.4;x.lineCap=x.lineJoin='round';x.strokeStyle='#12152e';n=0}
- const p=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left-2,e.clientY-r.top-2]};
+function pad(id){const c=$(id),x=c.getContext('2d');let on=false,n=0;
+ // La zone n'est redimensionnée que si elle est vide : une signature n'est jamais effacée par un changement d'écran.
+ function size(){const r=c.getBoundingClientRect();if(!r.width||n||on)return;c.width=r.width*2;c.height=r.height*2;x.lineWidth=4.8;x.lineCap=x.lineJoin='round';x.strokeStyle='#12152e'}
+ const p=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
  c.onpointerdown=e=>{e.preventDefault();size();on=true;c.setPointerCapture(e.pointerId);x.beginPath();x.moveTo(...p(e))};
  c.onpointermove=e=>{if(on){x.lineTo(...p(e));x.stroke();n++}};
  c.onpointerup=c.onpointercancel=()=>{on=false};
  addEventListener('resize',size);size();
- return{size,clear(){w=0;size()},ok:()=>n>8,img:()=>c.toDataURL('image/png'),ratio:()=>c.height/c.width}}
+ return{size,clear(){n=0;on=false;x.clearRect(0,0,c.width,c.height);size()},ok:()=>n>8,img:()=>c.toDataURL('image/png'),ratio:()=>c.height/c.width}}
 const s1=pad('s1'),s2=pad('s2');$('e1').onclick=s1.clear;$('e2').onclick=s2.clear;
 function age(){const v=$('naiss').value;if(!v)return null;const[y,m,d]=v.split('-').map(Number),n=new Date();return n.getFullYear()-y-(n.getMonth()+1<m||(n.getMonth()+1===m&&n.getDate()<d)?1:0)}
 $('naiss').onchange=()=>{const a=age();$('mineur').hidden=!(a!==null&&a<18);s2.size()};
