@@ -62,13 +62,6 @@ button{font-family:inherit;font-weight:700;font-size:19px;min-height:52px;border
 <h2>Ma signature</h2>
 <canvas id="s1" aria-label="Zone de signature, à signer au doigt"></canvas>
 <button type="button" class="x" id="e1">Effacer la signature</button>
-<div id="mineur" hidden>
-<h2>Représentant légal (client mineur)</h2>
-<label for="rep">Nom et prénom du représentant</label><input id="rep">
-<label for="s2">Signature du représentant</label>
-<canvas id="s2" aria-label="Zone de signature du représentant légal"></canvas>
-<button type="button" class="x" id="e2">Effacer la signature</button>
-</div>
 <div id="err" role="alert"></div>
 <button class="go" id="valider">Signer</button>
 </form>
@@ -117,9 +110,8 @@ function pad(id){const c=$(id),x=c.getContext('2d');let on=false,n=0;
  c.onpointerup=c.onpointercancel=()=>{on=false};
  addEventListener('resize',size);size();
  return{size,clear(){n=0;on=false;x.clearRect(0,0,c.width,c.height);size()},ok:()=>n>8,img:()=>c.toDataURL('image/png'),ratio:()=>c.height/c.width}}
-const s1=pad('s1'),s2=pad('s2');$('e1').onclick=s1.clear;$('e2').onclick=s2.clear;
+const s1=pad('s1');$('e1').onclick=s1.clear;
 function age(){const v=$('naiss').value;if(!v)return null;const[y,m,d]=v.split('-').map(Number),n=new Date();return n.getFullYear()-y-(n.getMonth()+1<m||(n.getMonth()+1===m&&n.getDate()<d)?1:0)}
-$('naiss').onchange=()=>{const a=age();$('mineur').hidden=!(a!==null&&a<18);s2.size()};
 let blob,file;
 function pdf(){const D=new jspdf.jsPDF({unit:'mm',format:'a4'}),L=18,W=174;let y=18;
  const now=new Date(),dt=now.toLocaleString('fr-CH',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Zurich'});
@@ -132,18 +124,16 @@ function pdf(){const D=new jspdf.jsPDF({unit:'mm',format:'a4'}),L=18,W=174;let y
  h2('Marche à suivre');T.marche.forEach((t,i)=>txt((i+1)+'. '+t));
  h2("Je m'engage à");T.eng.forEach((t,i)=>txt((i+1)+'. '+t,{b:i===4}));
  h2('Responsabilité');T.resp.forEach(t=>txt(t));h2('Durée et données');T.duree.forEach(t=>txt(t));
- y+=3;const m=!$('mineur').hidden;need(m?92:52);
+ y+=3;need(52);
  txt("J'ai lu, compris et j'accepte ces conditions.",{b:1});txt('Signé à '+v('lieu')+', le '+dt);
  const sig=(l,s)=>{txt(l,{b:1,g:0});const w=70,h=Math.min(36,w*s.ratio());D.addImage(s.img(),'PNG',L,y-2,h/s.ratio(),h);y+=h+4};
- sig('Signature du client',s1);if(m)sig('Représentant légal : '+v('rep'),s2);
+ sig('Signature du client',s1);
  blob=D.output('blob');file=new File([blob],'Decharge gonflage '+v('nom').normalize('NFD').replace(/[^A-Za-z0-9 -]/g,'')+'.pdf',{type:'application/pdf'})}
 $('f').onsubmit=e=>{e.preventDefault();const bad=t=>{$('err').textContent=t};bad('');
- const m=!$('mineur').hidden;
- for(const i of['nom','naiss','adr','npa','tel','mail','brevet','nitrox','lieu',...(m?['rep']:[])])if(!$(i).value.trim()||!$(i).checkValidity()){bad('À compléter : '+document.querySelector('label[for='+i+']').textContent);$(i).focus();return}
+ for(const i of['nom','naiss','adr','npa','tel','mail','brevet','nitrox','lieu'])if(!$(i).value.trim()||!$(i).checkValidity()){bad('À compléter : '+document.querySelector('label[for='+i+']').textContent);$(i).focus();return}
  if(age()<0||age()>110)return bad('La date de naissance est fausse.');
  if(!$('lu').checked)return bad('Cochez la case « J\'ai lu, compris et j\'accepte ».');
  if(!s1.ok())return bad('Il manque votre signature.');
- if(m&&!s2.ok())return bad('Il manque la signature du représentant légal.');
  try{pdf()}catch(x){console.error(x);return bad('Le PDF n\'a pas pu être créé. Vérifiez votre connexion internet et rechargez la page.')}
  $('f').hidden=true;$('fin').hidden=false;$('aide').textContent='';$('fin').focus();$('fin').scrollIntoView()};
 function save(){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
