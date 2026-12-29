@@ -33,8 +33,8 @@ button{font-family:inherit;font-weight:700;font-size:19px;min-height:52px;border
 .x{background:none;color:#2430b8;font-size:16px;min-height:44px;padding:8px 0;text-decoration:underline}
 :focus-visible{outline:3px solid #ffb300;outline-offset:2px}
 #err{color:#b3131b;font-weight:700;margin-top:14px}
-#fin{background:#e9ebfb;padding:18px;margin-top:22px}
-#fin h2{margin-top:0}
+#fin,#recu{background:#e9ebfb;padding:18px;margin-top:22px}
+#fin h2,#recu h2{margin-top:0}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -46,25 +46,30 @@ button{font-family:inherit;font-weight:700;font-size:19px;min-height:52px;border
 <ol id="marche"></ol>
 <form id="f" novalidate>
 <h2>Mes coordonnées</h2>
-<label for="nom">Nom et prénom</label><input id="nom" autocomplete="name" required>
+<label for="nom">Nom et prénom</label><input id="nom" maxlength="200" autocomplete="name" required>
 <label for="naiss">Date de naissance</label><input id="naiss" type="date" autocomplete="bday" required>
-<label for="adr">Adresse</label><input id="adr" autocomplete="street-address" required>
-<label for="npa">NPA et localité</label><input id="npa" required>
-<label for="tel">Téléphone</label><input id="tel" type="tel" autocomplete="tel" required>
-<label for="mail">E-mail</label><input id="mail" type="email" autocomplete="email" required>
-<label for="brevet">Brevet de plongée (organisme, niveau, n°)</label><input id="brevet" required>
-<label for="nitrox">Brevet Nitrox (n°), sinon écrire « non »</label><input id="nitrox" required>
+<label for="adr">Adresse</label><input id="adr" maxlength="200" autocomplete="street-address" required>
+<label for="npa">NPA et localité</label><input id="npa" maxlength="200" required>
+<label for="tel">Téléphone</label><input id="tel" maxlength="200" type="tel" autocomplete="tel" required>
+<label for="mail">E-mail</label><input id="mail" maxlength="200" type="email" autocomplete="email" required>
+<label for="brevet">Brevet de plongée (organisme, niveau, n°)</label><input id="brevet" maxlength="200" required>
+<label for="nitrox">Brevet Nitrox (n°), sinon écrire « non »</label><input id="nitrox" maxlength="200" required>
 <h2>Je m'engage à</h2><ol id="eng"></ol>
 <h2>Responsabilité</h2><div id="resp"></div>
 <h2>Durée et données</h2><div id="duree"></div>
 <label class="ok" for="lu"><input id="lu" type="checkbox"><span>J'ai lu, compris et j'accepte ces conditions.</span></label>
-<label for="lieu">Lieu</label><input id="lieu" required>
+<label for="lieu">Lieu</label><input id="lieu" maxlength="200" required>
 <h2>Ma signature</h2>
 <canvas id="s1" aria-label="Zone de signature, à signer au doigt"></canvas>
 <button type="button" class="x" id="e1">Effacer la signature</button>
 <div id="err" role="alert"></div>
 <button class="go" id="valider">Signer</button>
 </form>
+<section id="recu" hidden tabindex="-1">
+<h2>C'est signé et enregistré</h2>
+<p>Xtrem Diving a reçu votre décharge. Votre code personnel vous sera donné ensuite.</p>
+<button class="x" id="dl2">Garder une copie du PDF</button>
+</section>
 <section id="fin" hidden tabindex="-1">
 <h2>Signé. Dernière étape : l'envoyer</h2>
 <p>Touchez le bouton, choisissez WhatsApp, puis Xtrem Diving (076 246 55 15).</p>
@@ -76,6 +81,8 @@ button{font-family:inherit;font-weight:700;font-size:19px;min-height:52px;border
 </main>
 <script src="jspdf.umd.min.js"></script>
 <script>
+// Adresse du Google Drive Xtrem Diving. Vide = envoi du PDF par WhatsApp.
+const DRIVE='';
 const T={
 marche:["Contrôler la bouteille : pression de service gravée de 230 bars ou plus, contrôle périodique valable, bon état. Nitrox : brevet Nitrox et bouteille prévue pour ce gaz.",
 "Visser le flexible sur la bouteille, puis ouvrir le robinet de la bouteille.",
@@ -97,6 +104,7 @@ resp:["Je connais les risques liés à l'air sous haute pression, aux gaz respir
 "Dans les limites de la loi, Xtrem Diving ne répond pas des dommages dus au non-respect de ces conditions, à une mauvaise manipulation, à l'état de ma bouteille ou de mon matériel, à l'absence d'analyse du gaz ou à ma plongée. La responsabilité pour faute intentionnelle ou négligence grave reste réservée (art. 100 CO).",
 "Je confirme être assuré en responsabilité civile et contre les accidents, plongée comprise."],
 duree:["Cette décharge vaut 12 mois dès la signature et se renouvelle avec l'abonnement. En cas de non-respect, l'accès peut être bloqué. Mes données servent uniquement à gérer l'accès et la sécurité de la station ; je peux les consulter ou les faire corriger sur demande. Le droit suisse s'applique."]};
+if(DRIVE)T.duree[0]=T.duree[0].replace('Mes données servent','Xtrem Diving garde cette décharge dans son espace Google Drive. Mes données servent');
 const $=i=>document.getElementById(i);
 for(const k in T)for(const t of T[k]){const e=document.createElement(k==='marche'||k==='eng'?'li':'p');e.textContent=t;$(k).append(e)}
 $('marche').children[2].insertAdjacentHTML('beforeend','<img src="accueil2.jpg" width="720" height="408" alt="Écran d\'accueil, bouton Se connecter entouré en rouge">');
@@ -113,7 +121,7 @@ function pad(id){const c=$(id),x=c.getContext('2d');let on=false,n=0;
 const s1=pad('s1');$('e1').onclick=s1.clear;
 function age(){const v=$('naiss').value;if(!v)return null;const[y,m,d]=v.split('-').map(Number),n=new Date();return n.getFullYear()-y-(n.getMonth()+1<m||(n.getMonth()+1===m&&n.getDate()<d)?1:0)}
 let blob,file;
-function pdf(){const D=new jspdf.jsPDF({unit:'mm',format:'a4'}),L=18,W=174;let y=18;
+function pdf(){const D=new jspdf.jsPDF({unit:'mm',format:'a4',compress:true}),L=18,W=174;let y=18;
  const now=new Date(),dt=now.toLocaleString('fr-CH',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Zurich'});
  const need=h=>{if(y+h>284){D.addPage();y=18}};
  const txt=(t,o={})=>{D.setFont('helvetica',o.b?'bold':'normal');D.setFontSize(o.s||9.5);D.setTextColor(o.c||'#12152e');const l=D.splitTextToSize(t,W-(o.i||0)),h=l.length*(o.s||9.5)*.43;need(h);D.text(l,L+(o.i||0),y);y+=h+(o.g??1.3)};
@@ -135,9 +143,17 @@ $('f').onsubmit=e=>{e.preventDefault();const bad=t=>{$('err').textContent=t};bad
  if(!$('lu').checked)return bad('Cochez la case « J\'ai lu, compris et j\'accepte ».');
  if(!s1.ok())return bad('Il manque votre signature.');
  try{pdf()}catch(x){console.error(x);return bad('Le PDF n\'a pas pu être créé. Vérifiez votre connexion internet et rechargez la page.')}
- $('f').hidden=true;$('fin').hidden=false;$('aide').textContent='';$('fin').focus();$('fin').scrollIntoView()};
+ if(DRIVE){const b=$('valider');b.disabled=true;b.textContent='Envoi en cours…';envoyer().then(ok=>{b.disabled=false;b.textContent='Signer';montrer(ok?'recu':'fin');if(!ok)$('aide').textContent="L'enregistrement automatique n'a pas marché. Envoyez votre décharge avec le bouton ci-dessus."})}else montrer('fin')};
+function montrer(i){$('f').hidden=true;$('aide').textContent='';$(i).hidden=false;$(i).focus();$(i).scrollIntoView()}
+const ID=Date.now().toString(36)+'-'+Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,'0')).join('');
+async function envoyer(){const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);
+ try{const pdf64=await new Promise((ok,non)=>{const l=new FileReader();l.onload=()=>ok(l.result.split(',')[1]);l.onerror=non;l.readAsDataURL(blob)}),d={id:ID,pdf:pdf64};
+  for(const i of['nom','naiss','adr','npa','tel','mail','brevet','nitrox'])d[i]=$(i).value.trim();
+  // text/plain : Google Apps Script n'accepte pas de requête préalable du navigateur.
+  const q=await fetch(DRIVE,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d),signal:c.signal});return(await q.json()).ok===true}
+ catch(x){console.error(x);return false}finally{clearTimeout(t)}}
 function save(){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
-$('dl').onclick=save;
+$('dl').onclick=$('dl2').onclick=save;
 $('envoi').onclick=async()=>{if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});$('aide').textContent='Vérifiez dans WhatsApp que le PDF est bien parti chez Xtrem Diving.';return}catch(e){if(e.name==='AbortError')return}}
  save();$('aide').textContent='Le PDF est enregistré sur votre appareil. Joignez-le dans WhatsApp au 076 246 55 15 ou par e-mail à xtremdiving.ch@gmail.com.'};
 $('modif').onclick=()=>{$('fin').hidden=true;$('f').hidden=false;$('f').scrollIntoView()};
