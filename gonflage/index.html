@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta property="og:title" content="Xtrem Diving – Station de gonflage">
+<meta property="og:description" content="Marche à suivre et décharge à signer">
+<title>Xtrem Diving – Décharge gonflage</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color-scheme:light;background:#fff;color:#12152e;font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{background:#2430b8;color:#fff;padding:22px 18px}
+header p{margin:0;font-weight:700}
+h1{margin:4px 0 0;font-size:30px;line-height:1.1}
+main,.in{max-width:640px;margin:auto}
+main{padding:0 18px 40px}
+h2{font-size:21px;color:#2430b8;margin:26px 0 8px}
+.max{background:#ffd400;padding:12px 18px;font-weight:700;font-size:19px}
+ol{padding-left:24px;margin:0}li{margin:7px 0}
+label{display:block;font-weight:600;margin:14px 0 4px}
+input:not([type=checkbox]){width:100%;height:48px;font-size:17px;padding:0 12px;border:1px solid #6b7090;border-radius:6px;background:#fff;color:#12152e}
+.ok{display:flex;gap:12px;align-items:flex-start;background:#e9ebfb;padding:14px;margin-top:22px}
+.ok input{width:26px;height:26px;flex:none;margin:0}
+li img{display:block;width:100%;height:auto;margin:8px 0 14px}
+canvas{display:block;width:100%;height:180px;border:2px solid #2430b8;border-radius:6px;touch-action:none;background:#fff}
+button{font-family:inherit;font-weight:700;font-size:19px;min-height:52px;border-radius:6px;border:0;padding:12px 18px;cursor:pointer}
+.go{width:100%;background:#2430b8;color:#fff;margin-top:22px}
+.x{background:none;color:#2430b8;font-size:16px;min-height:44px;padding:8px 0;text-decoration:underline}
+:focus-visible{outline:3px solid #ffb300;outline-offset:2px}
+#err{color:#b3131b;font-weight:700;margin-top:14px}
+#fin{background:#e9ebfb;padding:18px;margin-top:22px}
+#fin h2{margin-top:0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="in"><p>Xtrem Diving, Grône</p><h1>Station de gonflage</h1></div></header>
+<div class="max"><div class="in">230 bars fixe. 300 bars verrouillé.</div></div>
+<main>
+<h2>Marche à suivre</h2>
+<ol id="marche"></ol>
+<form id="f" novalidate>
+<h2>Mes coordonnées</h2>
+<label for="nom">Nom et prénom</label><input id="nom" autocomplete="name" required>
+<label for="naiss">Date de naissance</label><input id="naiss" type="date" autocomplete="bday" required>
+<label for="adr">Adresse</label><input id="adr" autocomplete="street-address" required>
+<label for="npa">NPA et localité</label><input id="npa" required>
+<label for="tel">Téléphone</label><input id="tel" type="tel" autocomplete="tel" required>
+<label for="mail">E-mail</label><input id="mail" type="email" autocomplete="email" required>
+<label for="brevet">Brevet de plongée (organisme, niveau, n°)</label><input id="brevet" required>
+<label for="nitrox">Brevet Nitrox (n°), sinon écrire « non »</label><input id="nitrox" required>
+<h2>Je m'engage à</h2><ol id="eng"></ol>
+<h2>Responsabilité</h2><div id="resp"></div>
+<h2>Durée et données</h2><div id="duree"></div>
+<label class="ok" for="lu"><input id="lu" type="checkbox"><span>J'ai lu, compris et j'accepte ces conditions.</span></label>
+<label for="lieu">Lieu</label><input id="lieu" required>
+<h2>Ma signature</h2>
+<canvas id="s1" aria-label="Zone de signature, à signer au doigt"></canvas>
+<button type="button" class="x" id="e1">Effacer la signature</button>
+<div id="mineur" hidden>
+<h2>Représentant légal (client mineur)</h2>
+<label for="rep">Nom et prénom du représentant</label><input id="rep">
+<label for="s2">Signature du représentant</label>
+<canvas id="s2" aria-label="Zone de signature du représentant légal"></canvas>
+<button type="button" class="x" id="e2">Effacer la signature</button>
+</div>
+<div id="err" role="alert"></div>
+<button class="go" id="valider">Signer</button>
+</form>
+<section id="fin" hidden tabindex="-1">
+<h2>Signé. Dernière étape : l'envoyer</h2>
+<p>Touchez le bouton, choisissez WhatsApp, puis Xtrem Diving (076 246 55 15).</p>
+<button class="go" id="envoi">Envoyer ma décharge</button>
+<button class="x" id="dl">Enregistrer le PDF sur mon appareil</button>
+<p id="aide" role="status"></p>
+<button class="x" id="modif">Corriger mes données</button>
+</section>
+</main>
+<script src="jspdf.umd.min.js"></script>
+<script>
+const T={
+marche:["Contrôler la bouteille : pression de service gravée de 230 bars ou plus, contrôle périodique valable, bon état. Nitrox : brevet Nitrox et bouteille prévue pour ce gaz.",
+"Visser le flexible sur la bouteille, puis ouvrir le robinet de la bouteille.",
+"Toucher « Se connecter », entrer son code personnel, puis toucher « Gonflage ».",
+"Vérifier le gaz (21 % = air) et la pression choisie (230 bars), puis toucher « Démarrer ».",
+"Rester sur place jusqu'à la fin du gonflage.",
+"Fermer le robinet de la bouteille, purger le flexible, puis seulement dévisser. Ne jamais forcer.",
+"Toujours analyser le gaz, même l'air, et noter le résultat sur la bouteille.",
+"Fuite, bruit anormal ou doute : bouton STOP, s'éloigner, appeler le 076 246 55 15. Blessé : 144."],
+eng:["Respecter la marche à suivre ci-dessus, que j'ai lue et comprise.",
+"Gonfler uniquement des bouteilles en bon état, dont le contrôle périodique est valable et dont la pression de service gravée est de 230 bars ou plus.",
+"Gonfler à 230 bars au maximum. Le gonflage à 300 bars est verrouillé : je ne modifie et ne contourne aucun réglage.",
+"Utiliser le Nitrox seulement si je suis breveté Nitrox et si ma bouteille est prévue pour ce gaz.",
+"Analyser moi-même le gaz après chaque gonflage, même à l'air, et avant toute plongée. Je note le résultat sur la bouteille. Sans analyse, ou si la valeur ne correspond pas, je ne plonge pas avec cette bouteille et je ne la remets à personne.",
+"Rester présent pendant tout le gonflage et utiliser l'arrêt d'urgence en cas d'anomalie.",
+"Garder mon code pour moi. Je réponds des gonflages faits avec mon code.",
+"Annoncer tout de suite un défaut, une fuite ou un dégât au 076 246 55 15."],
+resp:["Je connais les risques liés à l'air sous haute pression, aux gaz respirés et à la plongée. J'utilise la station de mon plein gré et sous ma propre responsabilité.",
+"Dans les limites de la loi, Xtrem Diving ne répond pas des dommages dus au non-respect de ces conditions, à une mauvaise manipulation, à l'état de ma bouteille ou de mon matériel, à l'absence d'analyse du gaz ou à ma plongée. La responsabilité pour faute intentionnelle ou négligence grave reste réservée (art. 100 CO).",
+"Je confirme être assuré en responsabilité civile et contre les accidents, plongée comprise."],
+duree:["Cette décharge vaut 12 mois dès la signature et se renouvelle avec l'abonnement. En cas de non-respect, l'accès peut être bloqué. Mes données servent uniquement à gérer l'accès et la sécurité de la station ; je peux les consulter ou les faire corriger sur demande. Le droit suisse s'applique."]};
+const $=i=>document.getElementById(i);
+for(const k in T)for(const t of T[k]){const e=document.createElement(k==='marche'||k==='eng'?'li':'p');e.textContent=t;$(k).append(e)}
+$('marche').children[2].insertAdjacentHTML('beforeend','<img src="accueil2.jpg" width="720" height="408" alt="Écran d\'accueil, bouton Se connecter entouré en rouge">');
+$('marche').children[3].insertAdjacentHTML('beforeend','<img src="gonflage2.jpg" width="720" height="408" alt="Écran Gonflage, bouton Démarrer et échelle de pression entourés en rouge">');
+function pad(id){const c=$(id),x=c.getContext('2d');let on=false,n=0,w=0;
+ function size(){const r=c.getBoundingClientRect();if(!r.width||r.width===w)return;w=r.width;c.width=r.width*2;c.height=r.height*2;x.scale(2,2);x.lineWidth=2.4;x.lineCap=x.lineJoin='round';x.strokeStyle='#12152e';n=0}
+ const p=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left-2,e.clientY-r.top-2]};
+ c.onpointerdown=e=>{e.preventDefault();size();on=true;c.setPointerCapture(e.pointerId);x.beginPath();x.moveTo(...p(e))};
+ c.onpointermove=e=>{if(on){x.lineTo(...p(e));x.stroke();n++}};
+ c.onpointerup=c.onpointercancel=()=>{on=false};
+ addEventListener('resize',size);size();
+ return{size,clear(){w=0;size()},ok:()=>n>8,img:()=>c.toDataURL('image/png'),ratio:()=>c.height/c.width}}
+const s1=pad('s1'),s2=pad('s2');$('e1').onclick=s1.clear;$('e2').onclick=s2.clear;
+function age(){const v=$('naiss').value;if(!v)return null;const[y,m,d]=v.split('-').map(Number),n=new Date();return n.getFullYear()-y-(n.getMonth()+1<m||(n.getMonth()+1===m&&n.getDate()<d)?1:0)}
+$('naiss').onchange=()=>{const a=age();$('mineur').hidden=!(a!==null&&a<18);s2.size()};
+let blob,file;
+function pdf(){const D=new jspdf.jsPDF({unit:'mm',format:'a4'}),L=18,W=174;let y=18;
+ const now=new Date(),dt=now.toLocaleString('fr-CH',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Zurich'});
+ const need=h=>{if(y+h>284){D.addPage();y=18}};
+ const txt=(t,o={})=>{D.setFont('helvetica',o.b?'bold':'normal');D.setFontSize(o.s||9.5);D.setTextColor(o.c||'#12152e');const l=D.splitTextToSize(t,W-(o.i||0)),h=l.length*(o.s||9.5)*.43;need(h);D.text(l,L+(o.i||0),y);y+=h+(o.g??1.3)};
+ const h2=t=>{y+=2;need(14);txt(t,{b:1,s:12,c:'#2430b8',g:1})};
+ txt('Xtrem Diving, Rue de Pramagnon 19, 3979 Grône',{b:1,s:10,c:'#2430b8'});y+=2;txt("Station de gonflage : conditions d'utilisation et décharge",{b:1,s:16,g:3});
+ const v=i=>$(i).value.trim();
+ [['Nom, prénom','nom'],['Date de naissance','naiss'],['Adresse','adr'],['NPA, localité','npa'],['Téléphone','tel'],['E-mail','mail'],['Brevet','brevet'],['Brevet Nitrox','nitrox']].forEach(([l,i])=>txt(l+' : '+(i==='naiss'?v(i).split('-').reverse().join('.'):v(i)),{g:.8}));
+ h2('Marche à suivre');T.marche.forEach((t,i)=>txt((i+1)+'. '+t));
+ h2("Je m'engage à");T.eng.forEach((t,i)=>txt((i+1)+'. '+t,{b:i===4}));
+ h2('Responsabilité');T.resp.forEach(t=>txt(t));h2('Durée et données');T.duree.forEach(t=>txt(t));
+ y+=3;const m=!$('mineur').hidden;need(m?92:52);
+ txt("J'ai lu, compris et j'accepte ces conditions.",{b:1});txt('Signé à '+v('lieu')+', le '+dt);
+ const sig=(l,s)=>{txt(l,{b:1,g:0});const w=70,h=Math.min(36,w*s.ratio());D.addImage(s.img(),'PNG',L,y-2,h/s.ratio(),h);y+=h+4};
+ sig('Signature du client',s1);if(m)sig('Représentant légal : '+v('rep'),s2);
+ blob=D.output('blob');file=new File([blob],'Decharge gonflage '+v('nom').normalize('NFD').replace(/[^A-Za-z0-9 -]/g,'')+'.pdf',{type:'application/pdf'})}
+$('f').onsubmit=e=>{e.preventDefault();const bad=t=>{$('err').textContent=t};bad('');
+ const m=!$('mineur').hidden;
+ for(const i of['nom','naiss','adr','npa','tel','mail','brevet','nitrox','lieu',...(m?['rep']:[])])if(!$(i).value.trim()||!$(i).checkValidity()){bad('À compléter : '+document.querySelector('label[for='+i+']').textContent);$(i).focus();return}
+ if(age()<0||age()>110)return bad('La date de naissance est fausse.');
+ if(!$('lu').checked)return bad('Cochez la case « J\'ai lu, compris et j\'accepte ».');
+ if(!s1.ok())return bad('Il manque votre signature.');
+ if(m&&!s2.ok())return bad('Il manque la signature du représentant légal.');
+ try{pdf()}catch(x){console.error(x);return bad('Le PDF n\'a pas pu être créé. Vérifiez votre connexion internet et rechargez la page.')}
+ $('f').hidden=true;$('fin').hidden=false;$('aide').textContent='';$('fin').focus();$('fin').scrollIntoView()};
+function save(){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+$('dl').onclick=save;
+$('envoi').onclick=async()=>{if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});$('aide').textContent='Vérifiez dans WhatsApp que le PDF est bien parti chez Xtrem Diving.';return}catch(e){if(e.name==='AbortError')return}}
+ save();$('aide').textContent='Le PDF est enregistré sur votre appareil. Joignez-le dans WhatsApp au 076 246 55 15 ou par e-mail à xtremdiving.ch@gmail.com.'};
+$('modif').onclick=()=>{$('fin').hidden=true;$('f').hidden=false;$('f').scrollIntoView()};
+</script>
+</body>
+</html>
